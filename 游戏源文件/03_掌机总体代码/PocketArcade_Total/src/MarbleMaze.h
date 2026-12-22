@@ -26,7 +26,7 @@ struct MarbleMaze {
     mask=0;falls=0;since=gameTime;spawn();
   }
   void reset(){level=1;score=0;over=won=false;stage();}
-  void restart(){score-=100*int(!!(mask&1)+!!(mask&2)+!!(mask&4));stage();tilt.start();}
+  void restart(){score-=100*int(!!(mask&1)+!!(mask&2)+!!(mask&4));stage();}
   bool blocked(float a,float b){
     if(a<15||a>305||b<32||b>212)return true;
     for(auto &r:walls){
@@ -78,7 +78,7 @@ struct MarbleMaze {
     if(!tft.sprite(SP_BALL,int(x)-8,int(y)-8)){
       tft.fillCircle(x,y,7,C_CYAN);tft.fillCircle(x-2,y-2,2,C_WHITE);
     }
-    label(8,227,"B RESET   X PAUSE   HOLD CENTER 2S ZERO",C_LIGHTGREY,1);
+    centerCN(222,"B 重置本关   长按中心两秒校准",C_LIGHTGREY);
     tft.drawRect(279,1,20,20,INK_DIM);
     tft.fillCircle(289+int(tilt.dx(0)*7),11+int(tilt.dy(0)*7),2,tilt.online&&tilt.valid?C_GREEN:C_ORANGE);
   }

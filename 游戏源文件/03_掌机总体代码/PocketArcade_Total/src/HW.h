@@ -18,16 +18,7 @@ inline void trace(const char *s,int value=-1){
 #endif
 }
 #include "Sprites.h"
-static bool soundOn=true;
-inline void beep(uint16_t hz=800,uint16_t ms=15){
-#if defined(ARDUINO) && defined(WIO_BUZZER)
-  if(soundOn&&hz)tone(WIO_BUZZER,hz,ms>70?70:ms);
-#else
-  (void)hz;(void)ms;
-#endif
-}
-inline void beepUp(){beep(1120);}
-inline void beepDown(){beep(330);}
+#include "Effects.h"
 inline int smaller(int a,int b){return a<b?a:b;}
 inline int larger(int a,int b){return a>b?a:b;}
 inline float clampF(float v,float lo,float hi){return v<lo?lo:v>hi?hi:v;}
@@ -37,7 +28,8 @@ inline float clampF(float v,float lo,float hi){return v<lo?lo:v>hi?hi:v;}
 class Surface {
   enum Kind:uint8_t {BOX,DISC,TEXT,HAN,SPRITE};
   struct Op {int16_t x,y,w,h;const uint8_t *bits;uint8_t kind,ink,mode,id;};
-  Op ops[900];
+  static constexpr unsigned capacity=1120; // 满盘 988 节蛇身和叠加提示框
+  Op ops[capacity];
   uint16_t n=0;
   uint8_t strip[320*8],bg=C_BLACK,fg=C_WHITE,scale=1;
   int tx=0,ty=0;
@@ -50,7 +42,7 @@ class Surface {
   static uint32_t mix(uint32_t a,uint32_t b){return (a^b)*16777619u;}
   void add(int x,int y,int w,int h,Kind kind,uint8_t ink,const uint8_t *bits=nullptr,uint8_t mode=0,uint8_t id=0){
     if(w<=0||h<=0||x>=320||y>=240||x+w<=0||y+h<=0)return;
-    if(n>=900){if(!overflow)trace("Draw capacity");overflow=true;return;}
+    if(n>=capacity){if(!overflow)trace("Draw capacity");overflow=true;return;}
     ops[n++]={int16_t(x),int16_t(y),int16_t(w),int16_t(h),bits,kind,ink,mode,id};
     uint32_t v=mix(uint16_t(x)|(uint32_t(uint16_t(y))<<16),uint32_t(w)|(uint32_t(h)<<16));
     v=mix(mix(v,uintptr_t(bits)),kind|(ink<<8)|(mode<<16)|(uint32_t(id)<<24));
@@ -102,10 +94,8 @@ public:
 #ifdef ARDUINO
     screen.begin();screen.setRotation(3);screen.setSwapBytes(true);
     pinMode(LCD_BACKLIGHT,OUTPUT);digitalWrite(LCD_BACKLIGHT,HIGH);
-#ifdef WIO_BUZZER
-    pinMode(WIO_BUZZER,OUTPUT);digitalWrite(WIO_BUZZER,LOW);
 #endif
-#endif
+    effects.begin();
   }
   void background(uint8_t c){
     n=0;bg=c;
@@ -158,6 +148,7 @@ public:
   void zh(int x,int y,const uint8_t *bm,uint8_t c=C_WHITE){add(x,y,bm[0],bm[1],HAN,c,bm+2);}
 };
 static Surface tft;
+#include "TextCN.h"
 inline void label(int x,int y,const char *s,uint8_t c=C_WHITE,uint8_t size=2){
   tft.setTextSize(size);tft.setTextColor(c);tft.setCursor(x,y);tft.print(s);
 }

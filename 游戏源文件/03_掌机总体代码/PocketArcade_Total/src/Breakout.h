@@ -47,7 +47,7 @@ struct Breakout {
     if(drop){
       dropY+=2.6f;
       if(dropY>=203&&dropY<220&&fabsf(dropX-paddle)<=w+7){
-        wide=360;drop=false;score+=50;beep(1450,40);
+        wide=360;paddle=clampF(paddle,42,278);drop=false;score+=50;beep(1450,40);
       }
       if(dropY>235)drop=false;
     }
@@ -95,8 +95,8 @@ struct Breakout {
     int w=half();
     if(!tft.sprite(SP_PADDLE,paddle-w,208,2*w,8))tft.cut(paddle-w,208,w*2,8,wide?C_GREEN:C_CYAN);
     if(!tft.sprite(SP_BALL_SMALL,x-4,y-4))tft.fillCircle(x,y,4,C_WHITE);
-    if(!served)label(113,166,"A SERVE",C_YELLOW,2);
-    label(8,228,"B SLOW   X PAUSE   HOLD Y EXIT",C_LIGHTGREY,1);
+    if(!served)centerCN(165,"按 A 发球",C_YELLOW);
+    label(8,228,"B SLOW   C/X PAUSE   HOLD D/Y",C_LIGHTGREY,1);
     if(wide)numberAt(278,228,1+wide/30,C_GREEN);
   }
 };

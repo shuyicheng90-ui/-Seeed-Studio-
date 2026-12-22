@@ -149,10 +149,6 @@ class Shooter {
     label(6, 6, "THUNDER", C_YELLOW, 1);
     tft.setTextSize(1); tft.setTextColor(C_WHITE); tft.setCursor(250, 6); tft.print(score);
     for (int i = 0; i < hp; i++) tft.fillRect(6 + i * 10, 18, 7, 6, C_RED);
-    if (over) {
-      panel(88, 100, 150, 50, C_BLACK);
-      label(100, 108, "GAME OVER", C_RED, 1);
-      label(104, 128, "A: RESTART", C_WHITE, 1);
-    }
+
   }
 };

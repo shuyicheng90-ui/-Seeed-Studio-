@@ -53,7 +53,7 @@ class Runner {
     onGround = false;
     if (py >= GROUND - PH) { py = GROUND - PH; vy = 0; onGround = true; }
     for (int i = 0; i < 8; i++) if (hit(px, py, PW, PH, pl[i].x - scroll, pl[i].y, pl[i].w, 6)) {
-      if (vy >= 0 && py + PH - vy <= pl[i].y + 6) { py = pl[i].y - PH; vy = 0; onGround = true; }
+      if (vy >= 0 && py + PH - vy <= pl[i].y + 0.01f) { py = pl[i].y - PH; vy = 0; onGround = true; }
     }
     if (shootCd) shootCd--;
     if (invuln) invuln--;
@@ -122,7 +122,6 @@ class Runner {
     tft.setTextSize(1); tft.setTextColor(C_WHITE); tft.setCursor(240, 6); tft.print(score);
     label(6, 18, "LIFE", C_YELLOW, 1);
     for (int i = 0; i < lives; i++) tft.fillRect(36 + i * 10, 19, 7, 7, C_RED);
-    if(over){panel(80,94,160,52,C_NAVY);label(104,105,"GAME OVER",C_RED,2);label(127,127,"A RESTART",C_WHITE,1);}
-    label(6, 224, "B JUMP   A FIRE    X PAUSE   HOLD Y EXIT", C_LIGHTGREY, 1);
+    label(6, 224, "B JUMP   A FIRE    C/X PAUSE   HOLD D/Y", C_LIGHTGREY, 1);
   }
 };

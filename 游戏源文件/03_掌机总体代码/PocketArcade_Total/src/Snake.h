@@ -1,19 +1,19 @@
 #pragma once
 #include "HW.h"
 
-// 贪吃蛇：8px 网格 38x28，输入队列缓存 2 步，禁止 180 度掉头
+// 贪吃蛇：8px 网格 38x26，输入队列缓存 2 步，禁止 180 度掉头
 class Snake {
  public:
-  static const int CELL = 8, COLS = 38, ROWS = 26, MAX = 400;
+  static const int CELL = 8, COLS = 38, ROWS = 26, MAX = COLS * ROWS;
   static const int OX = 8, OY = 24;
   int16_t sx[MAX], sy[MAX];
   int len, dir, qhead, qtail, queued[4], fx, fy, score, speed;
-  bool over;
+  bool over,won;
   uint32_t last;
 
   void reset() {
     len = 4; dir = K_RIGHT; qhead = qtail = 0; score = 0; speed = 150;
-    over = false; last = gameTime;
+    over = won = false; last = gameTime;
     for (int i = 0; i < len; i++) { sx[i] = 12 - i; sy[i] = ROWS / 2; }
     placeFood();
   }
@@ -43,19 +43,19 @@ class Snake {
     nx+=horiz(dir);ny+=vert(dir);
     if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) { over = true; return; }
     for (int i = 0; i < len - 1; i++) if (sx[i] == nx && sy[i] == ny) { over = true; return; }
-    for (int i = len; i > 0; i--) { sx[i] = sx[i - 1]; sy[i] = sy[i - 1]; }
+    for (int i = smaller(len,MAX-1); i > 0; i--) { sx[i] = sx[i - 1]; sy[i] = sy[i - 1]; }
     sx[0] = nx; sy[0] = ny;
     if (nx == fx && ny == fy) {
-      if (len < MAX - 1) len++;
+      if (len < MAX) len++;
       score += 10;
       if (speed > 70) speed -= 2;
-      beep(1200, 30); placeFood();
+      beep(1200, 30); if(len==MAX){won=over=true;return;} placeFood();
     }
   }
   void draw() {
     tft.background(C_BLACK);
     tft.fillRect(OX,OY,COLS*CELL,ROWS*CELL,INK_DEEP);
-    for(int j=0;j<ROWS;j+=2)for(int i=0;i<COLS;i+=2)
+    for(int j=0;len<500&&j<ROWS;j+=2)for(int i=0;i<COLS;i+=2)
       tft.drawPixel(OX+i*CELL+4,OY+j*CELL+4,C_DARKGREY);
     tft.drawRect(OX - 1, OY - 1, COLS * CELL + 2, ROWS * CELL + 2, C_DARKGREY);
     for (int i = len - 1; i >= 0; i--) {
@@ -63,14 +63,10 @@ class Snake {
       if(!i&&tft.sprite(SP_SNAKE_HEAD,OX+sx[i]*CELL,OY+sy[i]*CELL,8,8))continue;
       tft.fillRect(OX + sx[i] * CELL + 1, OY + sy[i] * CELL + 1, CELL - 2, CELL - 2, c);
     }
-    if(!tft.sprite(SP_FOOD_APPLE,OX+fx*CELL,OY+fy*CELL,8,8))tft.fillCircle(OX + fx * CELL + CELL / 2, OY + fy * CELL + CELL / 2, 3, C_RED);
+    if(!won&&!tft.sprite(SP_FOOD_APPLE,OX+fx*CELL,OY+fy*CELL,8,8))tft.fillCircle(OX + fx * CELL + CELL / 2, OY + fy * CELL + CELL / 2, 3, C_RED);
     label(8, 4, "SNAKE", C_CYAN, 1);
-    label(98,5,"A BOOST   X PAUSE",C_LIGHTGREY,1);
+    label(98,5,"A BOOST   C/X PAUSE",C_LIGHTGREY,1);
     tft.setTextSize(1); tft.setTextColor(C_WHITE); tft.setCursor(250, 4); tft.print(score);
-    if (over) {
-      panel(90, 100, 150, 46, C_BLACK);
-      label(104, 108, "GAME OVER", C_RED, 2);
-      label(104, 130, "A: RESTART", C_WHITE, 1);
-    }
+
   }
 };

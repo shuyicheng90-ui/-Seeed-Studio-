@@ -25,7 +25,9 @@ class ArcadeInput {
   } onboard[8],ext[13];
   bool waitNeutral=false,prevCenter=false,consumed=false;
   uint8_t locked=0;
-  uint32_t centerAt=0;
+  uint32_t centerAt=0,volumeAt=0;
+  uint8_t topHeld=0;
+  bool volumeRepeat=false;
 #ifdef MODE_JOYSTICK
   int midX=2048,midY=2048,ax=0,ay=0;
   int axis(int delta,int prev){
@@ -35,13 +37,14 @@ class ArcadeInput {
   }
 #endif
 public:
-  uint8_t held=0,edge=0;
+  uint8_t held=0,edge=0,volumeAction=0;
   uint16_t physical=0;
   bool zero=false,center=false,forceBoard=false;
+  uint32_t centerMillis(uint32_t now)const{return center&&!consumed?now-centerAt:0;}
   void begin(){
     for(uint8_t pin:boardKeys)pinMode(pin,INPUT_PULLUP);
     delay(25);
-    forceBoard=digitalRead(WIO_KEY_C)==LOW;
+    forceBoard=digitalRead(WIO_5S_PRESS)==LOW;
     consumed=forceBoard;
     if(forceBoard)return;
 #ifdef MODE_NINEKEY
@@ -59,7 +62,16 @@ public:
   void poll(bool eightWay){
     const uint32_t now=millis();
     uint8_t h=0;
-    for(int i=0;i<8;i++)if(onboard[i].read(boardKeys[i],now) && i!=4)h|=1<<i;
+    for(int i=0;i<8;i++)if(onboard[i].read(boardKeys[i],now) && i<4)h|=1<<i;
+    // 顶部 C / B / A 只产生音量事件。外接 C / D 是图纸上的 X / Y。
+    uint8_t top=onboard[4].down?1:onboard[5].down==onboard[6].down?0:onboard[5].down?2:3;
+    volumeAction=0;
+    if(top!=topHeld){
+      if(topHeld!=1)volumeAction=top;
+      volumeAt=now;topHeld=top;volumeRepeat=false;
+    }else if(top>=2&&now-volumeAt>=(volumeRepeat?145u:460u)){
+      volumeAction=top;volumeRepeat=true;volumeAt=now;
+    }
     physical=0;
     if(!forceBoard){
 #ifdef MODE_JOYSTICK
@@ -74,13 +86,13 @@ public:
       for(int i=first;i<13;i++)if(ext[i].read(Pins::gpio[i],now))physical|=1<<i;
       for(int i=0;i<13;i++)if(physical&(1<<i))h|=keyAction[i];
     }
-    // 板载 C 与中心共用短按确认、长按校准，松开时不会重复执行。
-    center=(physical&16)||onboard[4].down;
+    // 外接中心与板载五向中按。短按松手确认，长按不会再补发一次确认。
+    center=(physical&16)||onboard[7].down;
     zero=false;
     if(center&&!prevCenter)centerAt=now;
     if(center&&!consumed&&now-centerAt>=2000){zero=true;consumed=true;}
     bool tap=prevCenter&&!center&&!consumed;
-    if(!center&& !onboard[4].raw)consumed=false;
+    if(!center&&!onboard[7].raw)consumed=false;
     prevCenter=center;
     uint8_t d=h&DIRS;
     if(waitNeutral){if(!d)waitNeutral=false;d=0;}

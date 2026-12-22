@@ -109,12 +109,8 @@ class Blocks {
     tft.setTextSize(2); tft.setCursor(16, 176); tft.print(level);
     label(16, 205, "UP ROTATE   A DROP", C_LIGHTGREY, 1);
     label(220, 205, "B HOLD", C_LIGHTGREY, 1);
-    label(220, 220, "HOLD Y EXIT", C_LIGHTGREY, 1);
-    if (over) {
-      panel(88, 110, 150, 46, C_BLACK);
-      label(102, 118, "GAME OVER", C_RED, 2);
-      label(102, 140, "A: RESTART", C_WHITE, 1);
-    }
+    label(220, 220, "HOLD D/Y", C_LIGHTGREY, 1);
+
   }
   void drawCell(int x, int y, uint16_t c) {
     int px = OX + x * CELL, py = OY + y * CELL;

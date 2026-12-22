@@ -108,10 +108,6 @@ class Game2048 {
     }
     if(canUndo)label(4,108,"B UNDO",C_GREEN,1);
     if (won==2) label(70, 10, "2048+", C_YELLOW, 1);
-    if (over) {
-      panel(88, 100, 150, 50, C_BLACK);
-      label(96, 108, "NO MORE MOVES", C_RED, 1);
-      label(110, 128, "A RESET B UNDO", C_WHITE, 1);
-    }
+
   }
 };

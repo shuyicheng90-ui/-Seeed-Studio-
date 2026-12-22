@@ -177,6 +177,6 @@ struct BattleCity {
     label(228,157,"A FIRE",C_LIGHTGREY,1);
     label(228,174,"B EMP",C_CYAN,1);numberAt(282,174,energy);
     if(stun)tft.fillRect(228,185,stun*4/5,3,C_CYAN);
-    label(228,195,"X PAUSE",C_LIGHTGREY,1);label(228,214,"HOLD Y EXIT",C_LIGHTGREY,1);
+    label(228,195,"C/X PAUSE",C_LIGHTGREY,1);label(228,214,"HOLD D/Y",C_LIGHTGREY,1);
   }
 };
