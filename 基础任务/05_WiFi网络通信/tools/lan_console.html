@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wio Terminal · LAN 双向消息台</title>
+  <style>
+    :root {
+      --ink: #0b1220; --panel: #111a2e; --line: #23324d; --paper: #edf4ff;
+      --muted: #8ba1c2; --mint: #50e3c2; --sky: #67b7ff; --amber: #ffc857;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; color: var(--paper); min-height: 100vh;
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 15% 0%, #16304a 0, transparent 42%),
+                  radial-gradient(circle at 95% 10%, #1b3241 0, transparent 35%), var(--ink);
+    }
+    main { width: min(1040px, 92vw); margin: 0 auto; padding: 42px 0 56px; }
+    header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+    .eyebrow { color: var(--mint); letter-spacing: .17em; font-size: 12px; font-weight: 700; }
+    h1 { margin: 8px 0 5px; font-size: clamp(27px, 5vw, 43px); line-height: 1.15; letter-spacing: -.02em; }
+    header p { margin: 0; color: var(--muted); }
+    .online {
+      white-space: nowrap; border: 1px solid var(--line); background: #0e182a;
+      border-radius: 99px; padding: 8px 13px; color: var(--mint); font-size: 13px;
+    }
+    .online::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 7px; }
+    .online.off { color: #ff8c9a; }
+    .grid { display: grid; grid-template-columns: 1fr 1.13fr; gap: 18px; align-items: start; }
+    .card {
+      background: linear-gradient(145deg, rgba(22,36,59,.95), rgba(14,24,42,.95));
+      border: 1px solid var(--line); border-radius: 20px; padding: 24px; box-shadow: 0 20px 70px rgba(0,0,0,.2);
+    }
+    .card h2 { margin: 0 0 8px; font-size: 20px; display: flex; align-items: center; gap: 9px; }
+    .tag { font-size: 11px; letter-spacing: .09em; border-radius: 6px; padding: 3px 7px; background: rgba(80,227,194,.13); color: var(--mint); }
+    .hint { color: var(--muted); font-size: 13px; line-height: 1.75; margin: 0 0 18px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 7px; letter-spacing: .04em; }
+    .row { display: flex; gap: 9px; }
+    input {
+      min-width: 0; flex: 1; color: var(--paper); background: #091221; border: 1px solid #2d4160;
+      border-radius: 10px; padding: 12px 13px; font: 15px Consolas, monospace; outline: none;
+    }
+    input:focus { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(80,227,194,.11); }
+    button {
+      cursor: pointer; border: 0; border-radius: 10px; padding: 0 17px; font-weight: 700; font-size: 14px;
+      color: #05251e; background: var(--mint); transition: transform .15s, opacity .15s;
+    }
+    button:hover { transform: translateY(-1px); } button:disabled { opacity: .45; cursor: wait; }
+    .counter { margin-top: 8px; color: var(--muted); font-size: 12px; min-height: 18px; }
+    .counter.bad { color: #ff9ca8; }
+    .divider { height: 1px; background: var(--line); margin: 23px 0 20px; }
+    .route { display: flex; align-items: center; gap: 10px; color: var(--sky); font: 13px Consolas, monospace; }
+    .route b { color: var(--paper); font-weight: 500; }
+    code { color: var(--amber); background: #0a1323; border: 1px solid #273954; border-radius: 5px; padding: 2px 6px; font: 13px Consolas, monospace; }
+    .feed { height: 398px; overflow-y: auto; margin-top: 14px; padding-right: 3px; display: flex; flex-direction: column; gap: 10px; }
+    .feed::-webkit-scrollbar { width: 6px; } .feed::-webkit-scrollbar-thumb { background: #304462; border-radius: 99px; }
+    .empty { color: var(--muted); font-size: 13px; text-align: center; border: 1px dashed #2b3d5a; border-radius: 12px; padding: 34px 10px; margin-top: 12px; }
+    .msg { border: 1px solid #263854; border-radius: 12px; padding: 10px 12px; background: #0c1728; }
+    .msg.board { border-left: 3px solid var(--sky); } .msg.pc { border-left: 3px solid var(--mint); }
+    .meta { color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; gap: 10px; }
+    .text { font: 600 14px Consolas, monospace; margin-top: 5px; overflow-wrap: anywhere; }
+    .status { color: var(--amber); } .msg.board .status { color: var(--sky); }
+    footer { color: #7186a5; font-size: 12px; margin-top: 20px; text-align: center; line-height: 1.8; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header { align-items: flex-start; flex-direction: column; } main { padding-top: 26px; } .card { padding: 19px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">WIO TERMINAL × FOLLOW ME · TASK 05</div>
+      <h1>局域网双向消息台</h1>
+      <p>在浏览器与开发板之间，传一封 32 字符以内的 ASCII 小纸条。</p>
+    </div>
+    <div class="online" id="online">等待服务响应</div>
+  </header>
+  <section class="grid">
+    <article class="card">
+      <h2>电脑 → 开发板 <span class="tag">PC PUSH</span></h2>
+      <p class="hint">发出后进入本机队列，开发板每约 2 秒轮询一次。屏幕显示并回确认后，右侧状态才会升级为“已显示确认”。</p>
+      <form id="sendForm">
+        <label for="message">消息正文 · visible ASCII · 1–32 字符</label>
+        <div class="row">
+          <input id="message" name="message" maxlength="32" placeholder="Hello WIO!" autocomplete="off" autofocus>
+          <button id="sendButton" type="submit">发送</button>
+        </div>
+        <div class="counter" id="counter">0 / 32</div>
+      </form>
+      <div class="divider"></div>
+      <div class="route"><b>开发板 → 电脑</b><span>在串口监视器输入</span><code>SEND HELLO PC</code></div>
+      <p class="hint" style="margin:12px 0 0">例如 <code>SEND BUTTON OK</code>、<code>SEND WIO ONLINE</code>。开发板通过 HTTP POST 回传，右侧直接出现蓝色记录。</p>
+    </article>
+    <article class="card">
+      <h2>跨设备记录 <span class="tag">LIVE LOG</span></h2>
+      <p class="hint" style="margin-bottom:0">这是服务器内存中的最近 60 条事件，不保存到磁盘。刷新或重启服务即重新开始。</p>
+      <div class="feed" id="feed"><div class="empty">还没有消息。先发一句 Hello WIO!</div></div>
+    </article>
+  </section>
+  <footer>只接受私有局域网地址的请求 · 页面文本用 textContent 写入，不把消息当 HTML 执行</footer>
+</main>
+<script>
+  const form = document.getElementById("sendForm");
+  const input = document.getElementById("message");
+  const button = document.getElementById("sendButton");
+  const counter = document.getElementById("counter");
+  const feed = document.getElementById("feed");
+  const online = document.getElementById("online");
+  const labels = { queued: "等待开发板取走", delivered: "开发板已取走", confirmed: "已显示并确认", received: "已回传到电脑" };
+
+  function valid(s) {
+    if (!s.length || s.length > 32) return false;
+    for (const ch of s) { if (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) > 126) return false; }
+    return true;
+  }
+  function updateCounter() {
+    counter.textContent = `${input.value.length} / 32`;
+    counter.className = "counter" + (input.value && !valid(input.value) ? " bad" : "");
+  }
+  input.addEventListener("input", updateCounter);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = input.value;
+    if (!valid(text)) { counter.textContent = "请输入 1–32 个可见 ASCII 字符（不含换行、中文或表情）"; counter.className = "counter bad"; return; }
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/pc/send", { method: "POST", body: new URLSearchParams({ text }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "发送失败");
+      input.value = ""; updateCounter(); await refresh();
+    } catch (error) {
+      counter.textContent = "未发送：" + error.message; counter.className = "counter bad";
+    } finally { button.disabled = false; input.focus(); }
+  });
+  function render(messages) {
+    feed.replaceChildren();
+    if (!messages.length) {
+      const empty = document.createElement("div"); empty.className = "empty";
+      empty.textContent = "还没有消息。先发一句 Hello WIO!"; feed.append(empty); return;
+    }
+    const stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 70;
+    for (const item of messages) {
+      const box = document.createElement("div"); box.className = "msg " + (item.source === "board" ? "board" : "pc");
+      const meta = document.createElement("div"); meta.className = "meta";
+      const who = document.createElement("span");
+      who.textContent = `${item.source === "board" ? "WIO → PC" : "PC → WIO"}  #${item.id}  ·  ${item.time}`;
+      const state = document.createElement("span"); state.className = "status"; state.textContent = labels[item.status] || item.status;
+      const text = document.createElement("div"); text.className = "text"; text.textContent = item.text;
+      meta.append(who, state); box.append(meta, text); feed.append(box);
+    }
+    if (stick) feed.scrollTop = feed.scrollHeight;
+  }
+  async function refresh() {
+    try {
+      const response = await fetch("/api/log", { cache: "no-store" });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json(); render(data.messages);
+      online.textContent = "本地服务在线"; online.className = "online";
+    } catch (error) {
+      online.textContent = "服务暂时不可达"; online.className = "online off";
+    }
+  }
+  refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>
